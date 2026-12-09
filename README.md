@@ -13,7 +13,8 @@ A software reimplementation of the 48-node lab I built at the Microsoft Data Cen
 | Version | Scope | Status |
 |---|---|---|
 | **v5.0** | Specification: the v4.4 data plane redrawn in standard notation, with the real hardware names and without the management layer | Done |
-| **v5.1** | Implementation: the v5.0 topology with each device replaced by its emulated equivalent | Planned |
+| **v5.1a** | Implementation in GNS3: the v5.0 topology with each device replaced by an emulated equivalent | Diagram done, build in progress |
+| **v5.1b** | The same implementation in containerlab, then a [comparison](v5-replica/v5.1/comparison.md) of the two tools | Planned |
 | **v5.2** | Management plane: management VLAN, emulated BMCs, console server, VPN access | Planned |
 | **v6** | Redesign applying the lessons from the original lab | Planned |
 
@@ -30,6 +31,19 @@ Notes on the specification:
 - **Two gateways on the data subnet, on purpose.** The Nexus keeps `.200` next to OPNsense's `.90`, as built in v4.4. That mix caused a routing loop in the original lab, and v5 is meant to reproduce it.
 - **Po20** is a number chosen for this specification. The original bundle number for the ZT storage server's links wasn't captured.
 - **The management layer is out of scope** until v5.2, so the ipTIME router, the HP 2530 and the second WAN link do not appear.
+
+## v5.1a: GNS3 implementation
+
+![v5.1a topology](v5-replica/diagrams/v5.1a.png)
+
+Each node is labelled with its role and the image that implements it. The [mapping](v5-replica/v5.1/mapping.md) records what replaces each real device, the port translation and every deviation from v5.0. The main ones:
+
+- **8 servers instead of 24**, because vIOS-L2 has 16 interfaces.
+- **IOS instead of NX-OS** on the switch, with the configuration translated.
+
+Progress is recorded in the [lab journal](v5-replica/v5.1/journal.md).
+
+**Why two implementations.** v5.1 is built in GNS3, the tool I used for CCNA study, and then again in containerlab. Instead of assuming containerlab is better, I compare the two on standard tasks run after both builds exist: redeploying from the repo, adding a server, and diagnosing a broken link.
 
 ## Documentation conventions
 
@@ -49,7 +63,7 @@ These come from the original documentation and from reviewing it for this specif
 
 - [ ] Servers using `.200` and servers using `.90` on the same subnet can produce the routing loop described in the original lab.
 - [ ] Traffic from VLAN 100 reaches the internet only through OPNsense (a traceroute from a server shows `.90`, then the ISP gateway).
-- [ ] `NO_PUBLIC_SSH` on the Nexus's `Vlan999` has no effect once that interface has no address (from v4.3 on).
+- [ ] `NO_PUBLIC_SSH` on the Nexus's `Vlan999` has no effect once that interface has no address (from v4.3 on). *Deferred: needs NX-OS (a Nexus 9000v image), so vIOS-L2 can't test it.*
 - [ ] Both LACP bundles (`Po10` and `Po20`) form and carry the VLANs shown on the physical diagram.
 
 ## Repository layout
@@ -58,5 +72,10 @@ These come from the original documentation and from reviewing it for this specif
 README.md
 v5-replica/
   diagrams/
-    v5.0.png    v5.0 specification (editable draw.io PNG)
+    v5.0.png          v5.0 specification (editable draw.io PNG)
+    v5.1a.png         v5.1a GNS3 implementation (editable draw.io PNG)
+  v5.1/
+    mapping.md        real devices → emulated replacements, ports, deviations
+    comparison.md     GNS3 vs containerlab: biases, predictions, tasks, results
+    journal.md        lab journal
 ```
